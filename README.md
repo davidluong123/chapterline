@@ -19,11 +19,13 @@ Turns a student's own notes into a map of the module: what to memorise, what to 
 
 Never put the key in a file you upload, a chat or a screenshot. If it leaks, delete it in the Console and make a new one.
 
+**Demo mode:** without `ANTHROPIC_API_KEY` the site still works as a showcase. Visitors can explore the guide and the example map, and the form says map building opens soon. Add the key and redeploy to switch it on.
+
 ## Settings (environment variables)
 
 | Name | Default | What it does |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | none | Required |
+| `ANTHROPIC_API_KEY` | none | Switches on map building |
 | `MAPS_PER_PERSON_PER_DAY` | 5 | Limit for each internet connection. People on the same school wifi may share it |
 | `MAPS_TOTAL_PER_DAY` | 40 | Limit for everyone together |
 | `AI_MODEL` | `claude-sonnet-5-5` | The Claude model that builds maps |

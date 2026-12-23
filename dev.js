@@ -3,13 +3,14 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize, extname } from 'node:path';
 import { Readable } from 'node:stream';
-import { POST } from './api/map.js';
+import { GET, POST } from './api/map.js';
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.md': 'text/plain', '.txt': 'text/plain' };
 const port = process.env.PORT || 3000;
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/api/map') {
+      if (req.method === 'GET') { const g = GET(); return res.writeHead(200, Object.fromEntries(g.headers)).end(await g.text()); }
       if (req.method !== 'POST') return res.writeHead(405).end();
       const r = await POST(new Request('http://' + req.headers.host + '/api/map', { method: 'POST', headers: req.headers, body: Readable.toWeb(req), duplex: 'half' }));
       res.writeHead(r.status, Object.fromEntries(r.headers));
