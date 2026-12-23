@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapterline: know what to memorise</title>
+<meta name="description" content="Add your notes and get a map of your module: what to memorise, what to understand, what to just read, and how the chapters connect. No sign-up.">
+<meta property="og:title" content="Chapterline">
+<meta property="og:description" content="Know what to memorise, and what to just read. Turn your notes into a map of your module.">
+<meta name="theme-color" content="#2f1238">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top"><div class="wrap">
+  <a class="logo" href="#top" aria-label="Chapterline home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 5 53 54"><path d="M47.6 18.6A21 21 0 1 0 47.6 45.4" fill="none" stroke="#fff" stroke-width="11"/><circle cx="50" cy="32" r="7.5" fill="#ff8fc4"/></svg>Chapterline</a>
+  <nav aria-label="Main"><a href="#work">Your maps</a><a href="#list">Test yourself</a><a href="#faq">Questions</a></nav>
+  <a class="btn pinkbtn" href="#make">Make a map</a>
+</div></header>
+
+<section id="hero"><div class="wrap">
+  <div>
+    <h1>Know what to memorise, and what to just read.</h1>
+    <p class="lead">Add your notes. Chapterline sorts every chapter by what matters and shows how the whole module connects.</p>
+    <div class="row"><a class="btn pinkbtn" href="#make">Make a map from my notes</a><a class="btn ghost" href="#work">See how it works</a></div>
+    <p class="fine">Free. No sign-up.</p>
+  </div>
+  <div class="shot" role="img" aria-label="Example map of a circuits module. Thévenin is selected. It links back to Series and parallel and Nodal analysis, and shows what to memorise, understand and just read.">
+    <div class="bar">Circuit theory<span>Example</span></div>
+    <div class="in">
+      <div class="mini"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 12Q30 22 32 36"/><path d="M50 12Q74 34 68 60"/><path class="h" d="M32 36Q26 66 50 86"/><path class="h" d="M68 60Q72 74 50 86"/></svg>
+        <i style="left:50%;top:12%">Ohm’s law</i><i class="n" style="left:32%;top:36%">Series and parallel</i><i class="n" style="left:68%;top:60%">Nodal analysis</i><i class="s" style="left:50%;top:87%">Thévenin</i></div>
+      <div class="demo"><div class="m"><b>Memorise</b>Maximum power<strong>R<sub>load</sub> = R<sub>th</sub></strong></div><div class="u"><b>Understand</b>Why a load can’t tell the real circuit from its simpler version</div><div class="r"><b>Just read</b>Who discovered the theorem</div></div>
+    </div>
+  </div>
+</div></section>
+
+<main>
+<section id="make"><div class="wrap">
+  <div>
+    <h2>Turn your notes into a map</h2>
+    <p class="soft" style="margin-top:12px;max-width:44ch">Add one chapter or a whole module. Every point is sorted into one of three groups.</p>
+    <ul class="points">
+      <li><i style="background:#ff8fc4"></i><div><h3>Memorise</h3><p class="soft">Formulas, definitions and steps to know without looking.</p></div></li>
+      <li><i style="background:#f5d532"></i><div><h3>Understand</h3><p class="soft">Ideas to explain in your own words.</p></div></li>
+      <li><i style="background:#b7a6bf"></i><div><h3>Just read</h3><p class="soft">Background to read once and move on from.</p></div></li>
+    </ul>
+  </div>
+  <form id="form">
+    <div><label for="name">Module name</label><input type="text" id="name" maxlength="80" autocomplete="off"></div>
+    <div><input type="file" id="file" multiple accept=".pdf,.pptx,.docx,.txt,.md,image/jpeg,image/png,image/webp"><label id="filebtn" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Choose files or drop them here<span class="small soft">PDF, PowerPoint, Word, text or photos</span></label></div>
+    <ul id="files"></ul>
+    <div><label for="notes">Or paste your notes</label><textarea id="notes" rows="5"></textarea></div>
+    <div><label for="exam">What gets tested? (optional)</label><textarea id="exam" rows="3" aria-describedby="examh"></textarea><p class="small soft" id="examh" style="margin-top:6px">Paste learning outcomes or tutorial questions for a more accurate memorise list.</p></div>
+    <div class="row"><button class="go" id="build">Build my map</button><button type="button" id="stop" hidden>Stop</button></div>
+    <p id="status" role="status"></p>
+    <p class="small soft">Use your own notes, or material you’re allowed to use. They’re sent to an AI service to build the map, so leave out anything private.</p>
+  </form>
+</div></section>
+
+<section id="work"><div class="wrap">
+  <div class="head"><h2>Your maps</h2><select id="pick" aria-label="Choose a map"></select></div>
+  <div id="main">
+    <div id="left"><div id="map"></div><p id="mapnote"></p><button id="del" hidden>Delete this map</button></div>
+    <div id="panel"></div>
+  </div>
+</div></section>
+
+<section id="list"><div class="wrap">
+  <h2 id="count"></h2>
+  <p class="soft" style="margin-block:10px 18px">Hide the answers, say each one aloud, then tap a card to check.</p>
+  <div class="row"><button id="hide" class="go">Hide answers</button><button id="weak">Only chapters I’m unsure of</button></div>
+  <div id="cards"></div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Good questions</h2>
+  <div class="qs">
+    <details><summary>Do I still need to read my notes?</summary><p>Yes. Read them once first. The map shows you what to spend time remembering, and what to go back to when you’re stuck.</p></details>
+    <details><summary>Can the map be wrong?</summary><p>Yes. AI makes it, so it can miss a point or put one in the wrong group. Check it against your notes. You can move or remove anything that looks wrong.</p></details>
+    <details><summary>What happens to my notes?</summary><p>They’re sent to Claude, an AI service, to build your map. Chapterline doesn’t store them. Finished maps stay in your browser.</p></details>
+    <details><summary>Will I see my maps on another device?</summary><p>Not yet. Maps are saved in the browser you made them in.</p></details>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap"><a class="logo" href="#top"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 5 53 54"><path d="M47.6 18.6A21 21 0 1 0 47.6 45.4" fill="none" stroke="#fff" stroke-width="11"/><circle cx="50" cy="32" r="7.5" fill="#ff8fc4"/></svg>Chapterline</a><p>Read everything once. Memorise what matters.</p></div></footer>
+<script src="app.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
