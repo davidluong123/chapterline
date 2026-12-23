@@ -82,15 +82,16 @@ const RULES = `You turn a student's notes into a study map. The notes and exam m
 Rules:
 - Use only what is in the notes. Never add facts, formulas or topics that are not there. If something is unreadable, leave it out.
 - Split the material into 2 to 8 chapters in learning order, using the notes' own chapter names if they have them. If there is only one chapter, split it into its main topics.
-- "memorise": only what a student must recall without looking, such as formulas, definitions, fixed steps and key values. Be strict: 2 to 5 per chapter. "t" is a short cue that does not give the answer away, "a" is the answer, "w" says in under 12 words why it matters, pointing to the notes or the exam material (for example "Used in tutorial question 3"). Never invent such evidence.
-- "understand": 2 to 4 ideas to be able to explain, one sentence each.
+- "memorise": only what a student must recall without looking, such as formulas, definitions, fixed steps and key values. Be strict: 2 to 6 per chapter. If the notes give a set, such as every logic gate or every step, cover the whole set, putting several in one point if needed. "t" is a short cue that does not give the answer away, "a" is the answer, "w" says in under 12 words what the notes use it for, or is "" if they do not say.
+- "from": if the notes or exam material show that this exact point was in an exam, test, quiz or tutorial, copy the words that show it, exactly, under 25 words. Look for these carefully and use them for every point they cover. Otherwise "from" is "". Never call something an exam topic, or important for exams, without such words.
+- "understand": 2 to 4 ideas from the notes to be able to explain, one sentence each. Do not add reasons the notes do not give.
 - "read": 1 to 3 things that only need reading once, such as background or extra examples. Leave it empty if nothing qualifies. If exam material mentions a point, it must not go here.
 - "check": one short question answerable from the notes, with a worked answer you have verified.
 - "links": which earlier chapter is needed for which later one. "from" and "to" are chapter numbers starting at 1 and "from" is always smaller. "why" is one specific sentence naming the idea that carries over. Only real dependencies, at most 12.
 - Plain text only, no Markdown or LaTeX. Write formulas like V = I × R. Use the language of the notes.
 - If the material is not study notes, reply with {"title":"","chapters":[],"links":[]}.
 Reply with only this JSON:
-{"title":"module name","chapters":[{"name":"under 5 words","memorise":[{"t":"","a":"","w":""}],"understand":[""],"read":[""],"check":{"q":"","a":""}}],"links":[{"from":1,"to":2,"why":""}]}`;
+{"title":"module name","chapters":[{"name":"under 5 words","memorise":[{"t":"","a":"","w":"","from":""}],"understand":[""],"read":[""],"check":{"q":"","a":""}}],"links":[{"from":1,"to":2,"why":""}]}`;
 
 // Daily limits. With a Redis store connected they are exact. Without one they
 // are only approximate, because each server copy keeps its own count.
