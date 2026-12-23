@@ -42,15 +42,59 @@ const L=[
 [4,5,0,0,'Testing yourself is when you notice something in the wrong box.']
 ];
 
-const demo={id:'guide',title:'How this app works',note:'This guide is laid out like a real map. Tap any box to learn more.',
- ch:C.map(c=>({n:c.n,q:c.q,a:c.a,it:[...c.m.map(x=>({l:'m',t:x[0],a:x[1]})),...c.u.map(t=>({l:'u',t})),...c.r.map(t=>({l:'r',t}))]})),ln:L.map(l=>[l[0],l[1],l[4]])};
+const toMap=(id,title,note,C,L)=>({id,title,note,
+ ch:C.map(c=>({n:c.n,q:c.q,a:c.a,it:[...c.m.map(x=>({l:'m',t:x[0],a:x[1]})),...c.u.map(t=>({l:'u',t})),...c.r.map(t=>({l:'r',t}))]})),ln:L.map(l=>[l[0],l[1],l[4]])});
+const demo=toMap('guide','How this app works','This guide is laid out like a real map. Tap any box to learn more.',C,L);
+const example=toMap('example-circuits','Circuit theory','An example written by hand to show what a finished map looks like.',[
+{n:'Ohm’s law and power',x:50,y:9,
+ m:[['Ohm’s law','V = I × R'],['Power, three forms','P = V × I = I²R = V²/R'],['What 1 amp and 1 volt mean','1 A = 1 coulomb per second, 1 V = 1 joule per coulomb']],
+ u:['Voltage is measured between two points. Current flows through one point.','If the voltage stays the same and R doubles, both current and power halve.','Conventional current points the opposite way to electron flow.'],
+ r:['The history of Georg Ohm','Resistor colour codes, which you can look up','Resistivity tables for different metals'],
+ q:'A 4 Ω resistor has 12 V across it. Find the current and the power.',a:'I = 12 / 4 = 3 A. P = 12 × 3 = 36 W.'},
+{n:'Kirchhoff’s laws',x:21,y:31,
+ m:[['Current law (KCL)','Total current into a node = total current out'],['Voltage law (KVL)','Voltages around any closed loop add up to 0'],['Sign rule for a resistor','Moving with the current, the voltage drops by I × R']],
+ u:['KCL works because charge can’t pile up at a node.','KVL works because energy is conserved around a loop.','A negative answer means the current really flows the other way. It isn’t a mistake.'],
+ r:['How the laws come from Maxwell’s equations','Why they start to fail at very high frequencies'],
+ q:'5 A flows into a node. One of the two branches out carries 2 A. What does the other carry?',a:'KCL: 5 = 2 + I, so I = 3 A.'},
+{n:'Series and parallel',x:79,y:38,
+ m:[['Resistors in series','R = R₁ + R₂ + …'],['Two resistors in parallel','R = R₁R₂ / (R₁ + R₂)'],['Voltage divider, output across R₂','Vout = Vin × R₂ / (R₁ + R₂)'],['Current divider, current in R₁','I₁ = I × R₂ / (R₁ + R₂)']],
+ u:['Series parts share the same current. Parallel parts share the same voltage.','A parallel total is always smaller than the smallest resistor in it.','Connecting a load across R₂ pulls the divider’s output voltage down.'],
+ r:['Long resistor ladder examples','Everyday uses such as volume knobs'],
+ q:'10 V is across 2 kΩ and 3 kΩ in series. Find the voltage across the 3 kΩ.',a:'10 × 3 / (2 + 3) = 6 V.'},
+{n:'Nodal analysis',x:21,y:60,
+ m:[['The four steps','Choose ground, label node voltages, write KCL at each node, solve'],['Current from A to B through R','I = (VA − VB) / R'],['How many equations','Number of nodes − 1, if there are no voltage sources']],
+ u:['Any node can be ground, because only voltage differences matter.','Choosing the node with the most connections as ground usually means less algebra.','If a voltage source joins two non-ground nodes, treat them together as a supernode.'],
+ r:['The matrix form of the equations','How circuit simulators use the same idea'],
+ q:'A node connects to 10 V through 2 Ω and to ground through 3 Ω. Find its voltage.',a:'(10 − V) / 2 = V / 3, so 30 − 3V = 2V and V = 6 V.'},
+{n:'Thévenin and Norton',x:78,y:69,
+ m:[['Thévenin voltage','Vth = open-circuit voltage at the two terminals'],['Thévenin resistance','Rth = resistance seen with independent sources off'],['Turning sources off','Voltage source becomes a wire, current source becomes a gap'],['Norton current','IN = Vth / Rth'],['Maximum power','RL = Rth, and Pmax = Vth² / (4Rth)']],
+ u:['The load can’t tell the real circuit from its Thévenin version.','At maximum power, only half the power reaches the load.','It saves time when the load changes but the rest of the circuit stays the same.'],
+ r:['The formal proof of the theorem','Who discovered it and when'],
+ q:'Vth = 12 V and Rth = 4 Ω. Which load gets the most power, and how much?',a:'RL = 4 Ω. Pmax = 12² / (4 × 4) = 9 W.'},
+{n:'Capacitors and RC',x:40,y:91,
+ m:[['Time constant','τ = R × C'],['Charging from 0 V','v = Vs(1 − e^(−t/τ))'],['Discharging','v = V₀ e^(−t/τ)'],['Numbers to know','About 63% charged after 1τ, over 99% after 5τ'],['Capacitor current','i = C × dv/dt']],
+ u:['A capacitor’s voltage can’t jump instantly, but its current can.','With steady DC, a fully charged capacitor acts like a gap in the circuit.','A larger R or C makes charging slower.'],
+ r:['Types of capacitor and how they are made','Tables of dielectric constants'],
+ q:'R = 10 kΩ and C = 100 µF. Find τ and roughly how long full charging takes.',a:'τ = 10 000 × 0.0001 = 1 s. Full charge takes about 5τ = 5 s.'}
+],[
+[0,1,50,24,'You need V = IR to turn a voltage loop into an equation you can solve.'],
+[0,2,74,16,'V = IR on each resistor is how the series and parallel formulas are found.'],
+[0,3,56,42,'Each branch current is written as a voltage difference divided by R.'],
+[1,2,50,29,'KVL is why series voltages add. KCL is why parallel currents add.'],
+[1,3,12,46,'Nodal analysis is KCL written at every node.'],
+[2,4,88,54,'You combine series and parallel resistors to find Rth.'],
+[3,4,50,58,'Nodal analysis is a reliable way to find the open-circuit voltage.'],
+[1,5,60,58,'KVL around the loop gives the charging equation.'],
+[4,5,68,88,'The R in τ = RC is the Thévenin resistance the capacitor sees.']
+]);
+const fixed=[demo,example],isFixed=m=>fixed.includes(m);
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const K='module-map-v1',T={know:'I know it',shaky:'Shaky',lost:'No idea'},LN={m:'Memorise',u:'Understand',r:'Just read'};
 const LD={m:'Know these without looking.',u:'Be able to explain these in your own words.',r:'Read once. Don’t memorise.'};
-let s={maps:[],cur:'demo',conf:{},draft:{}},sel=0,hide=false,weak=false,edit=false,open=new Set(),files=[],ctl=null; const MAXIMG=8;
+let closed=false,s={maps:[],cur:'demo',conf:{},draft:{}},sel=0,hide=false,weak=false,edit=false,open=new Set(),files=[],ctl=null; const MAXIMG=8;
 try{const o=JSON.parse(localStorage.getItem(K));if(o&&Array.isArray(o.maps))s={...s,...o}}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(s));return true}catch(e){return false}};
-const M=()=>s.maps.find(m=>m.id===s.cur)||demo;
+const M=()=>[...fixed,...s.maps].find(m=>m.id===s.cur)||demo;
 const cf=()=>s.conf[M().id]||(s.conf[M().id]={});
 const say=t=>$('status').textContent=t;
 
@@ -60,7 +104,7 @@ const drawMap=()=>{
  $('map').style.height=n*98+'px';
  const path=l=>{const a=pos(l[0],n),b=pos(l[1],n),same=Math.abs(a.x-b.x)<5,far=l[1]-l[0]>1,cx=same?(a.x>60?46:a.x<40?54:a.x+(far?46:0)):(a.x+b.x)/2+(far?(b.x>a.x?-10:10):0);return `<path class="${hit(l)?'hit':''}" d="M${a.x} ${a.y}Q${cx} ${(a.y+b.y)/2} ${b.x} ${b.y}"/>`};
  $('map').innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+[...m.ln].sort((a,b)=>hit(a)-hit(b)).map(path).join('')+'</svg>'+m.ch.map((c,i)=>{const p=pos(i,n),k=cf()[i];return `<button class="node ${i===sel?'sel':near.has(i)?'near':''}" id="n${i}" data-go="${i}" aria-pressed="${i===sel}" style="left:${p.x}%;top:${p.y}%"><b>${i+1}. ${esc(c.n)}</b><span>${k?T[k]:c.it.filter(x=>x.l==='m').length+' to memorise'}</span></button>`}).join('');
- $('mapnote').textContent=m.note;$('del').hidden=m===demo;$('del').textContent='Delete this map';
+ $('mapnote').textContent=m.note;$('del').hidden=isFixed(m);$('del').textContent='Delete this map';
 };
 const links=(ls,k)=>'<ul class="links">'+ls.map(l=>`<li><button data-go="${l[k]}"><strong>${l[k]+1}. ${esc(M().ch[l[k]].n)}</strong><br>${esc(l[2])}</button></li>`).join('')+'</ul>';
 const drawPanel=()=>{
@@ -69,7 +113,7 @@ const drawPanel=()=>{
  const item=(x,j)=>`<li>${esc(x.t)}${x.a?`<b>${esc(x.a)}</b>`:''}${x.w?`<small>Why: ${esc(x.w)}</small>`:''}${edit?`<div class="row"><select id="mv${j}" data-mv="${j}" aria-label="Move this point">${Object.keys(LN).map(l=>`<option value="${l}" ${l===x.l?'selected':''}>${LN[l]}</option>`).join('')}</select><button data-rm="${j}">Remove</button></div>`:''}</li>`;
  $('panel').innerHTML=`<div><h2>${sel+1}. ${esc(c.n)}</h2><div class="row" style="margin-top:12px" role="group" aria-label="How well do you know this chapter?">${Object.keys(T).map(t=>`<button id="c-${t}" data-conf="${t}" class="${k===t?'on':''}" aria-pressed="${k===t}">${T[t]}</button>`).join('')}</div>${k==='lost'?`<p style="margin-top:12px"><b>Lost? </b>${b.length?'Go back in this order: '+b.map(i=>(i+1)+'. '+esc(m.ch[i].n)).join(', then ')+'.':'Start with the pink list below.'}</p>`:''}</div>`+
  ['m','u','r'].map(l=>{const its=c.it.map((x,j)=>[x,j]).filter(o=>o[0].l===l);return its.length?`<div class="layer ${l}"><h3>${LN[l]}</h3><p>${LD[l]}</p><ul>${its.map(o=>item(...o)).join('')}</ul></div>`:''}).join('')+
- (m===demo?'':`<div class="row"><button id="edit" class="${edit?'on':''}">${edit?'Done fixing':'Something in the wrong box? Fix it'}</button></div>`)+
+ (isFixed(m)?'':`<div class="row"><button id="edit" class="${edit?'on':''}">${edit?'Done fixing':'Something in the wrong box? Fix it'}</button></div>`)+
  (c.q?`<details><summary>Check yourself: ${esc(c.q)}</summary><p>${esc(c.a)}</p></details>`:'')+
  (pre.length?`<div><h3 style="margin-bottom:10px">You need these first</h3>${links(pre,0)}</div>`:'')+(post.length?`<div><h3 style="margin-bottom:10px">This helps you with</h3>${links(post,1)}</div>`:'')+'<button id="back">Back to map</button>';
 };
@@ -79,7 +123,7 @@ const drawCards=()=>{
  $('hide').textContent=hide?'Show answers':'Hide answers';$('weak').className=weak?'on':'';$('weak').setAttribute('aria-pressed',weak);
  $('cards').innerHTML=show.length?show.map(o=>{const h=hide&&o.x.a&&!open.has(o.k);return `<button class="card ${h?'hid':''}" id="k${o.k}" data-card="${o.k}"><small>Chapter ${o.i+1}</small>${esc(o.x.t)}${o.x.a?`<b>${h?'Tap to check':esc(o.x.a)}</b>`:''}</button>`}).join(''):'<p>Nothing here right now.</p>';
 };
-const draw=()=>{sel=Math.min(sel,M().ch.length-1);$('pick').innerHTML=[demo,...s.maps].map(m=>`<option value="${m.id}" ${m===M()?'selected':''}>${m===demo?'Guide: ':''}${esc(m.title)}</option>`).join('');document.body.classList.toggle('returning',s.maps.length>0);drawMap();drawPanel();drawCards();save()};
+const draw=()=>{sel=Math.min(sel,M().ch.length-1);$('pick').innerHTML=[...fixed,...s.maps].map(m=>`<option value="${m.id}" ${m===M()?'selected':''}>${m===demo?'Guide: ':m===example?'Example: ':''}${esc(m.title)}</option>`).join('');document.body.classList.toggle('returning',s.maps.length>0);drawMap();drawPanel();drawCards();save()};
 const to=e=>e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
 
 const lib=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=()=>{x.remove();no(Error('load'))};document.head.append(x)});
@@ -133,6 +177,7 @@ const askServer=async(data,signal,onText)=>{
  try{return JSON.parse(all.slice(all.indexOf('{'),all.lastIndexOf('}')+1))}catch(e){throw {code:'incomplete'}}
 };
 const build=async()=>{
+ if(closed)return say('Map building isn’t open yet. Try the example map for now.');
  const notes=$('notes').value.trim(),exam=$('exam').value.trim().slice(0,30000),name=$('name').value.trim(),max=MAXIMG,allImg=files.flatMap(f=>f.imgs||[]),imgs=allImg.slice(0,max);
  let text=files.filter(f=>f.text).map(f=>'=== '+f.name+' ===\n'+f.text).join('\n\n')+(notes?'\n\n=== Pasted notes ===\n'+notes:'');
  if(text.trim().length<80&&!imgs.length)return say('Add a file or paste a few paragraphs of notes first.');
@@ -166,4 +211,6 @@ document.addEventListener('click',e=>{
  else if(b.id==='del'){if(b.textContent!=='Tap again to delete')b.textContent='Tap again to delete';else{const m=M();s.maps=s.maps.filter(x=>x!==m);delete s.conf[m.id];s.cur='demo';sel=0;draw()}}
 });
 draw();
+fetch('/api/map').then(r=>r.json()).then(d=>{closed=d.ready===false;$('soon').hidden=!closed}).catch(()=>{});
+$('try').addEventListener('click',()=>{s.cur=example.id;sel=4;edit=false;open.clear();draw();to($('work'))});
 }

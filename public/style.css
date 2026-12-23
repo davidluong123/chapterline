@@ -115,3 +115,4 @@ summary{cursor:pointer;font-weight:600;min-height:26px}details p{margin-top:10px
 footer{background:var(--plum);color:#e6d8eb;padding-block:36px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:14px 40px;align-items:center}footer p{font-size:15px}
 sub{font-size:.7em;line-height:0}
+#soon{background:var(--pink);border-radius:14px;padding:18px 20px;display:grid;gap:8px;justify-items:start}#soon button{margin-top:6px}
