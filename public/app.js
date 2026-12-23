@@ -110,7 +110,7 @@ const links=(ls,k)=>'<ul class="links">'+ls.map(l=>`<li><button data-go="${l[k]}
 const drawPanel=()=>{
  const m=M(),c=m.ch[sel],k=cf()[sel],pre=m.ln.filter(l=>l[1]===sel),post=m.ln.filter(l=>l[0]===sel),need=new Set(),walk=i=>m.ln.forEach(l=>{if(l[1]===i&&!need.has(l[0])){need.add(l[0]);walk(l[0])}});walk(sel);
  const b=[...need].sort((x,y)=>x-y).filter(i=>cf()[i]!=='know');
- const item=(x,j)=>`<li>${esc(x.t)}${x.a?`<b>${esc(x.a)}</b>`:''}${x.w?`<small>Why: ${esc(x.w)}</small>`:''}${edit?`<div class="row"><select id="mv${j}" data-mv="${j}" aria-label="Move this point">${Object.keys(LN).map(l=>`<option value="${l}" ${l===x.l?'selected':''}>${LN[l]}</option>`).join('')}</select><button data-rm="${j}">Remove</button></div>`:''}</li>`;
+ const item=(x,j)=>`<li>${esc(x.t)}${x.a?`<b>${esc(x.a)}</b>`:''}${x.w?`<small>Why: ${esc(x.w)}</small>`:''}${x.e?`<small>From your material: “${esc(x.e)}”</small>`:''}${edit?`<div class="row"><select id="mv${j}" data-mv="${j}" aria-label="Move this point">${Object.keys(LN).map(l=>`<option value="${l}" ${l===x.l?'selected':''}>${LN[l]}</option>`).join('')}</select><button data-rm="${j}">Remove</button></div>`:''}</li>`;
  $('panel').innerHTML=`<div><h2>${sel+1}. ${esc(c.n)}</h2><div class="row" style="margin-top:12px" role="group" aria-label="How well do you know this chapter?">${Object.keys(T).map(t=>`<button id="c-${t}" data-conf="${t}" class="${k===t?'on':''}" aria-pressed="${k===t}">${T[t]}</button>`).join('')}</div>${k==='lost'?`<p style="margin-top:12px"><b>Lost? </b>${b.length?'Go back in this order: '+b.map(i=>(i+1)+'. '+esc(m.ch[i].n)).join(', then ')+'.':'Start with the pink list below.'}</p>`:''}</div>`+
  ['m','u','r'].map(l=>{const its=c.it.map((x,j)=>[x,j]).filter(o=>o[0].l===l);return its.length?`<div class="layer ${l}"><h3>${LN[l]}</h3><p>${LD[l]}</p><ul>${its.map(o=>item(...o)).join('')}</ul></div>`:''}).join('')+
  (isFixed(m)?'':`<div class="row"><button id="edit" class="${edit?'on':''}">${edit?'Done fixing':'Something in the wrong box? Fix it'}</button></div>`)+
@@ -160,9 +160,9 @@ const addFiles=async list=>{
  drawFiles();$('build').disabled=!!ctl;say(bad.length?'Not added. '+bad.join('. ')+'.':'');
 };
 
-const tidy=(d,name,cut)=>{
+const tidy=(d,name,cut,notes,exam)=>{
  const str=(x,n=400)=>typeof x==='string'||typeof x==='number'?String(x).trim().slice(0,n):'',arr=x=>Array.isArray(x)?x:[],ids={};
- const ch=[];arr(d?.chapters).slice(0,8).forEach((c,i)=>{const it=[...arr(c?.memorise).map(x=>({l:'m',t:str(x?.t),a:str(x?.a),w:str(x?.w,160)})),...arr(c?.understand).map(t=>({l:'u',t:str(t)})),...arr(c?.read).map(t=>({l:'r',t:str(t)}))].filter(x=>x.t);if(!it.length||!str(c?.name))return;ids[i+1]=ch.length;ch.push({n:str(c.name,60),it,q:str(c.check?.q),a:str(c.check?.a,800)})});
+ const ch=[];arr(d?.chapters).slice(0,8).forEach((c,i)=>{const it=[...arr(c?.memorise).map(x=>({l:'m',t:str(x?.t),a:str(x?.a),w:str(x?.w,160),from:str(x?.from,200)})).map(({from,...x})=>({...x,...evidence({...x,from},notes,exam)})),...arr(c?.understand).map(t=>({l:'u',t:str(t)})),...arr(c?.read).map(t=>({l:'r',t:str(t)}))].filter(x=>x.t);if(!it.length||!str(c?.name))return;ids[i+1]=ch.length;ch.push({n:str(c.name,60),it,q:str(c.check?.q),a:str(c.check?.a,800)})});
  if(!ch.length)return null;const seen=new Set();
  const ln=arr(d.links).map(l=>[ids[l?.from],ids[l?.to],str(l?.why)]).filter(l=>l[0]!==undefined&&l[1]!==undefined&&l[0]<l[1]&&!seen.has(l[0]+'-'+l[1])&&seen.add(l[0]+'-'+l[1]));
  return {id:'m'+Date.now(),title:name||str(d.title,80)||'My module',note:'Made by AI from your notes. It can be wrong, so check it before an exam.'+(cut?' '+cut:''),ch,ln};
@@ -185,7 +185,7 @@ const build=async()=>{
  text=text.slice(0,75000);ctl=new AbortController();$('build').disabled=true;$('stop').hidden=false;say('Reading your notes. This can take a minute or two…');
  try{
   const d=await askServer({name,exam,notes:text,images:await Promise.all(imgs.map(b64))},ctl.signal,t=>{const n=(t.match(/"name"\s*:/g)||[]).length;if(n)say(`Building your map. ${n} ${n===1?'chapter':'chapters'} so far…`)});
-  const m=tidy(d,name,cut);if(!m)return say('I couldn’t find enough in those notes to make a map. Try adding more.');
+  const m=tidy(d,name,cut,text,exam);if(!m)return say('I couldn’t find enough in those notes to make a map. Try adding more.');
   s.maps.unshift(m);s.cur=m.id;sel=0;edit=false;open.clear();files=[];s.draft={};$('form').reset();drawFiles();draw();say('');if(!save())$('mapnote').textContent+=' This browser couldn’t save it, so it will be gone when you close the page.';to($('left'));
  }catch(e){say(e?.name==='AbortError'?'Stopped.':{person_limit:'You’ve made all your maps for today. Come back tomorrow.',day_limit:'Today’s free maps are all used up. Come back tomorrow.',busy:'It’s busy right now. Try again in a minute.',too_big:'That’s too much at once. Remove a few photos and try again.',too_short:'Add a bit more to your notes first.',refused:'Those notes couldn’t be used. Try different ones.',incomplete:'The map came back incomplete. Try again, or add fewer notes.',not_set_up:'Map building isn’t switched on yet.'}[e?.code]||'Something went wrong. Your notes are still here, so try again.')}
  finally{ctl=null;$('build').disabled=false;$('stop').hidden=true}
