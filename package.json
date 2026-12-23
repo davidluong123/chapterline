@@ -1,0 +1,9 @@
+{
+  "name": "chapterline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node --env-file-if-exists=.env dev.js", "test": "node --test" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "@anthropic-ai/sdk": "^1.25.0" }
+}
