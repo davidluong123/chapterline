@@ -49,6 +49,11 @@ async function count(key) {
 
 const fail = (code, status) => Response.json({ error: code }, { status });
 
+// Lets the page know whether map building is switched on.
+export function GET() {
+  return Response.json({ ready: Boolean(process.env.ANTHROPIC_API_KEY) }, { headers: { 'Cache-Control': 'no-store' } });
+}
+
 export async function POST(request) {
   if (!process.env.ANTHROPIC_API_KEY) return fail('not_set_up', 503);
   const origin = request.headers.get('origin');
