@@ -174,7 +174,7 @@ const askServer=async(data,signal,onText)=>{
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='',done=false;
  for(;;){const x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});const ls=buf.split('\n');buf=ls.pop();for(const l of ls){if(!l)continue;const o=JSON.parse(l);if(o.error)throw {code:o.error};if(o.t){all+=o.t;onText(all)}if(o.done)done=true}}
  if(!done)throw {code:'incomplete'};
- try{return JSON.parse(all.slice(all.indexOf('{'),all.lastIndexOf('}')+1))}catch(e){throw {code:'incomplete'}}
+ const d=readAnswer(all);if(!d)throw {code:'incomplete'};return d;
 };
 const build=async()=>{
  if(closed)return say('Map building isn’t open yet. Try the example map for now.');
