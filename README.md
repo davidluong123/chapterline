@@ -7,7 +7,8 @@ Turns a student's own notes into a map of the module: what to memorise, what to 
 1. The page (in `public`) reads PDFs, slides, Word files and photos in the student's browser.
 2. It sends the text and shrunken photos to the server (`api/map.js`).
 3. The server asks an AI model for the map and streams it back.
-4. Finished maps are saved in the student's browser. The site has no database and doesn't store notes.
+4. Flashcards and quizzes are made from the map in the browser (`public/study.js`), without using the AI.
+5. Finished maps are saved in the student's browser. The site has no database and doesn't store notes.
 
 ## Put it online (free, no card)
 
