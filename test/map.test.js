@@ -3,12 +3,13 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 
-let ai, POST, seen = [], mode = 'ok', dropped = 0;
+let ai, GET, POST, seen = [], mode = 'ok', dropped = 0;
 const sse = (res, o) => res.write(`event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`);
 before(async () => {
   ai = createServer((req, res) => {
     let b = ''; req.on('data', (d) => (b += d)).on('end', () => {
-      seen.push({ body: JSON.parse(b), key: req.headers['x-api-key'] });
+      seen.push({ body: JSON.parse(b), key: req.headers['x-api-key'] || req.headers.authorization?.replace('Bearer ', '') });
+      if (mode === 'broke') return res.writeHead(402, { 'content-type': 'application/json' }).end('{"error":{"message":"no credit"}}');
       if (mode === 'down') return res.writeHead(400, { 'content-type': 'application/json' }).end('{"type":"error","error":{"type":"invalid_request_error","message":"secret detail"}}');
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       sse(res, { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], stop_reason: null, usage: { input_tokens: 5, output_tokens: 0 } } });
@@ -23,7 +24,7 @@ before(async () => {
   });
   await new Promise((r) => ai.listen(0, r));
   Object.assign(process.env, { ANTHROPIC_BASE_URL: 'http://localhost:' + ai.address().port, ANTHROPIC_API_KEY: 'test-key', MAPS_PER_PERSON_PER_DAY: '2', MAPS_TOTAL_PER_DAY: '9' });
-  ({ POST } = await import('../api/map.js'));
+  ({ GET, POST } = await import('../api/map.js'));
 });
 after(() => { ai.closeAllConnections(); ai.close(); });
 
@@ -65,4 +66,34 @@ test('stops the AI when the visitor leaves', async () => {
 test('stops everyone at the total daily limit', async () => {
   let last; for (let i = 0; i < 6; i++) { last = await call({ notes }, 'd' + i); if (last.status === 429) break; await last.text(); }
   assert.equal((await last.json()).error, 'day_limit');
+});
+test('free Cloudflare AI: streams, sends photos, and explains its limits', async () => {
+  let reply = () => {}, got;
+  const cf = createServer((req, res) => { let b = ''; req.on('data', (d) => (b += d)).on('end', () => { got = { url: req.url, auth: req.headers.authorization, body: JSON.parse(b) }; reply(res); }); });
+  await new Promise((r) => cf.listen(0, r));
+  const saved = process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_API_KEY;
+  const ready = async () => (await GET().json()).ready;
+  assert.equal(await ready(), false); assert.equal((await call({ notes }, '7')).status, 503);
+  Object.assign(process.env, { CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'cf-secret', CLOUDFLARE_BASE_URL: 'http://localhost:' + cf.address().port, MAPS_TOTAL_PER_DAY: '99', MAPS_PER_PERSON_PER_DAY: '99' });
+  assert.equal(await ready(), true);
+  const fresh = await import('../api/map.js?free');
+  const go = async (b = { notes }) => lines(await fresh.POST(new Request('http://site.test/api/map', { method: 'POST', headers: { host: 'site.test', 'x-real-ip': '7' }, body: JSON.stringify(b) })));
+  const stream = (reason) => async (res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    const all = Buffer.from('data: {"choices":[{"delta":{"content":"V = Ω"}}]}\n\ndata: {"choices":[{"delta":{"content":" ok"},"finish_reason":' + reason + '}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2}}\n\ndata: [DONE]\n\n');
+    for (let i = 0; i < all.length; i += 7) { res.write(all.subarray(i, i + 7)); await new Promise((r) => setTimeout(r, 1)); }
+    res.end();
+  };
+  reply = stream('"stop"'); let l = await go({ notes, images: ['AAAA'] });
+  assert.equal(l.map((x) => x.t || '').join(''), 'V = Ω ok'); assert.ok(l.at(-1).done);
+  assert.equal(got.url, '/accounts/acc/ai/v1/chat/completions'); assert.equal(got.auth, 'Bearer cf-secret');
+  assert.equal(got.body.model, '@cf/qwen/qwen3.8-27b'); assert.equal(got.body.reasoning_effort, 'low');
+  assert.match(got.body.messages[1].content[0].image_url.url, /^data:image\/jpeg;base64,AAAA$/);
+  reply = stream('"length"'); assert.equal((await go()).at(-1).error, 'incomplete');
+  reply = stream('null'); assert.equal((await go()).at(-1).error, 'incomplete');
+  const no = (status, code) => (res) => res.writeHead(status).end(JSON.stringify({ errors: [{ code, message: 'secret detail' }] }));
+  reply = no(429, 3036); assert.equal((await go()).at(-1).error, 'day_limit');
+  reply = no(429, 3040); assert.equal((await go()).at(-1).error, 'busy');
+  reply = no(401, 10000); l = await go(); assert.equal(l.at(-1).error, 'ai_failed'); assert.doesNotMatch(JSON.stringify(l), /secret/);
+  cf.closeAllConnections(); cf.close(); process.env.ANTHROPIC_API_KEY = saved;
 });
