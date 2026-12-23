@@ -91,7 +91,7 @@ const fixed=[demo,example],isFixed=m=>fixed.includes(m);
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const K='module-map-v1',T={know:'I know it',shaky:'Shaky',lost:'No idea'},LN={m:'Memorise',u:'Understand',r:'Just read'};
 const LD={m:'Know these without looking.',u:'Be able to explain these in your own words.',r:'Read once. Don’t memorise.'};
-let closed=false,s={maps:[],cur:'demo',conf:{},draft:{}},sel=0,hide=false,weak=false,edit=false,open=new Set(),files=[],ctl=null; const MAXIMG=8;
+let closed=false,s={maps:[],cur:'demo',conf:{},draft:{},miss:{}},sel=0,hide=false,weak=false,edit=false,open=new Set(),files=[],ctl=null; const MAXIMG=8;
 try{const o=JSON.parse(localStorage.getItem(K));if(o&&Array.isArray(o.maps))s={...s,...o}}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(s));return true}catch(e){return false}};
 const M=()=>[...fixed,...s.maps].find(m=>m.id===s.cur)||demo;
@@ -117,13 +117,52 @@ const drawPanel=()=>{
  (c.q?`<details><summary>Check yourself: ${esc(c.q)}</summary><p>${esc(c.a)}</p></details>`:'')+
  (pre.length?`<div><h3 style="margin-bottom:10px">You need these first</h3>${links(pre,0)}</div>`:'')+(post.length?`<div><h3 style="margin-bottom:10px">This helps you with</h3>${links(post,1)}</div>`:'')+'<button id="back">Back to map</button>';
 };
+const miss=()=>s.miss[M().id]||(s.miss[M().id]=[]);
+const mark=(t,ok)=>{const l=miss().filter(x=>x!==t);if(!ok)l.push(t);s.miss[M().id]=l;save()};
+let mode='list',P=null,stamp='';
+const HOW={list:'Hide the answers, say each one aloud, then tap a card to check.',flash:'Say the answer before you turn the card. Cards you don’t know come back.',quiz:'Up to 10 questions. The ones you missed before, or that your notes say were tested, come first.'};
+const start=(only)=>{
+ const m=M(),ok=i=>!weak||cf()[i]!=='know';
+ if(mode==='flash'){let d=study.points(m,ok);if(only)d=d.filter(p=>only.includes(p.t));d=study.order(d,miss());P={deck:d,total:d.length,got:0,flip:false,wrong:[]}}
+ else if(mode==='quiz')P={qs:study.quiz(m,{chapters:ok,missed:miss()}),n:0,pick:null,right:0,wrong:[]};
+ else P=null;
+};
+const tip=()=>{
+ const m=M(),a=study.advise(m,P.wrong.map(p=>p.i),cf());if(!a)return '<p>Nothing missed. Try again in a few days to check it stays.</p>';
+ const ids=[...new Set(P.wrong.map(p=>p.i))].sort((x,y)=>x-y);
+ return `<div class="tip"><h3>What to do next</h3><p>${a.first===a.worst?`Go back to <b>${a.worst+1}. ${esc(m.ch[a.worst].n)}</b>.`:`Start with <b>${a.first+1}. ${esc(m.ch[a.first].n)}</b>, then <b>${a.worst+1}. ${esc(m.ch[a.worst].n)}</b>, because it builds on it.${a.why?' '+esc(a.why):''}`}</p><div class="row"><button class="go" data-see="${a.first}">Open chapter ${a.first+1}</button><button data-shaky="${ids.join()}">Mark ${ids.length===1?'chapter '+(ids[0]+1):'these chapters'} as shaky</button></div></div>
+ <h3>Points to go over</h3><ul class="over">${[...new Map(P.wrong.map(p=>[p.t,p])).values()].map(p=>`<li><small>Chapter ${p.i+1}</small>${esc(p.t)}<b>${esc(p.a)}</b></li>`).join('')}</ul>`;
+};
+const proof=p=>(p.w?`<small>Why: ${esc(p.w)}</small>`:'')+(p.e?`<small>From your material: “${esc(p.e)}”</small>`:'');
+const drawPlay=(focus)=>{
+ const b=$('play');b.hidden=mode==='list';if(mode==='list')return b.innerHTML='';
+ if(mode==='flash'){
+  if(!P.total)b.innerHTML='<p>No cards here right now. Show all chapters, or choose another map.</p>';
+  else if(!P.deck.length)b.innerHTML=`<h3 class="big" role="status">All ${P.total} ${P.total===1?'card':'cards'} done</h3>${tip()}<div class="row"><button data-again="1" class="${P.wrong.length?'':'go'}">Go again</button>${P.wrong.length?'<button data-again="miss">Only the ones I missed</button>':''}</div>`;
+  else{const c=P.deck[0];b.innerHTML=`<p class="soft small" role="status">${P.got} of ${P.total} known</p><progress max="${P.total}" value="${P.got}" aria-label="Cards known"></progress>
+   <button id="flip" class="flash ${P.flip?'back':''}" ${P.flip?'disabled':''}><small>Chapter ${c.i+1}: ${esc(c.chapter)}</small><span>${esc(c.t)}</span>${P.flip?`<b>${esc(c.a)}</b>${proof(c)}`:'<em>Tap to see the answer</em>'}</button>
+   ${P.flip?'<div class="two"><button id="no">Not yet</button><button id="yes" class="go">I knew it</button></div>':''}`}
+ }else{
+  if(!P.qs.length)b.innerHTML='<p>There aren’t enough points here for a quiz. Show all chapters, or choose another map.</p>';
+  else if(P.n>=P.qs.length)b.innerHTML=`<h3 class="big" role="status">You got ${P.right} out of ${P.qs.length}</h3>${tip()}<div class="row"><button data-again="1" class="${P.wrong.length?'':'go'}">New quiz</button>${P.wrong.length?'<button data-again="miss">Practise what I missed</button>':''}</div>`;
+  else{const q=P.qs[P.n],done=P.pick!==null,good=done&&q.options[P.pick]===q.a;
+   b.innerHTML=`<p class="soft small">Question ${P.n+1} of ${P.qs.length}</p><progress max="${P.qs.length}" value="${P.n}" aria-label="Quiz progress"></progress>
+   <div class="ask"><small>Chapter ${q.i+1}: ${esc(q.chapter)}</small><h3>${esc(q.t)}</h3></div>
+   <div class="opts">${q.options.map((o,j)=>{const r=done&&o===q.a,w=done&&j===P.pick&&!r;return `<button data-opt="${j}" ${done?'disabled':''} class="${r?'right':w?'wrong':''}">${esc(o)}${r?'<i>✓ Correct answer</i>':w?'<i>✕ Your answer</i>':''}</button>`}).join('')}</div>
+   <div role="status">${done?`<p class="res"><b>${good?'Correct.':'Not quite.'}</b>${proof(q)}</p>`:''}</div>${done?`<button id="next" class="go">${P.n+1<P.qs.length?'Next question':'See my result'}</button>`:''}`}
+ }
+ if(focus)(b.querySelector(focus)||b.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+};
+const setMode=(x,only)=>{mode=x;start(only);drawCards();drawPlay()};
 const drawCards=()=>{
+ for(const b of document.querySelectorAll('[data-mode]')){b.classList.toggle('on',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode)}
+ $('how').textContent=HOW[mode];$('hide').hidden=$('cards').hidden=mode!=='list';
  const all=M().ch.flatMap((c,i)=>c.it.map((x,j)=>({i,k:i+'-'+j,x})).filter(o=>o.x.l==='m')),show=all.filter(o=>!weak||cf()[o.i]!=='know');
  $('count').textContent=all.length+(all.length===1?' thing':' things')+' to memorise in '+(M()===demo?'this guide':M().title);
- $('hide').textContent=hide?'Show answers':'Hide answers';$('weak').className=weak?'on':'';$('weak').setAttribute('aria-pressed',weak);
+ $('hide').textContent=hide?'Show answers':'Hide answers';$('hide').className=hide?'on':'';$('weak').className=weak?'on':'';$('weak').setAttribute('aria-pressed',weak);
  $('cards').innerHTML=show.length?show.map(o=>{const h=hide&&o.x.a&&!open.has(o.k);return `<button class="card ${h?'hid':''}" id="k${o.k}" data-card="${o.k}"><small>Chapter ${o.i+1}</small>${esc(o.x.t)}${o.x.a?`<b>${h?'Tap to check':esc(o.x.a)}</b>`:''}</button>`}).join(''):'<p>Nothing here right now.</p>';
 };
-const draw=()=>{sel=Math.min(sel,M().ch.length-1);$('pick').innerHTML=[...fixed,...s.maps].map(m=>`<option value="${m.id}" ${m===M()?'selected':''}>${m===demo?'Guide: ':m===example?'Example: ':''}${esc(m.title)}</option>`).join('');document.body.classList.toggle('returning',s.maps.length>0);drawMap();drawPanel();drawCards();save()};
+const draw=()=>{sel=Math.min(sel,M().ch.length-1);$('pick').innerHTML=[...fixed,...s.maps].map(m=>`<option value="${m.id}" ${m===M()?'selected':''}>${m===demo?'Guide: ':m===example?'Example: ':''}${esc(m.title)}</option>`).join('');document.body.classList.toggle('returning',s.maps.length>0);drawMap();drawPanel();const st=M().id+JSON.stringify(M().ch.map(c=>c.it.map(x=>x.l+x.t)));if(st!==stamp){stamp=st;start();drawPlay()}drawCards();save()};
 const to=e=>e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
 
 const lib=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=()=>{x.remove();no(Error('load'))};document.head.append(x)});
@@ -201,14 +240,22 @@ document.addEventListener('click',e=>{
  if(d.go){sel=+d.go;const n=b.classList.contains('node');draw();if(innerWidth<880||!n)to($('panel'))}
  else if(d.conf){const c=cf();c[sel]===d.conf?delete c[sel]:c[sel]=d.conf;draw();$('c-'+d.conf).focus({preventScroll:true})}
  else if(d.rm){M().ch[sel].it.splice(d.rm,1);open.clear();draw()}
+ else if(d.mode)setMode(d.mode);
+ else if(b.id==='flip'){P.flip=true;drawPlay('#yes')}
+ else if(b.id==='yes'||b.id==='no'){const c=P.deck.shift(),ok=b.id==='yes';if(ok){P.got++;if(!P.wrong.includes(c))mark(c.t,true)}else{mark(c.t,false);if(!P.wrong.includes(c))P.wrong.push(c);P.deck.splice(Math.min(3,P.deck.length),0,c)}P.flip=false;drawPlay('#flip');if($('play').getBoundingClientRect().top<70)to($('play'))}
+ else if(d.opt){const q=P.qs[P.n];P.pick=+d.opt;const ok=q.options[P.pick]===q.a;ok?P.right++:P.wrong.push(q);mark(q.t,ok);drawPlay('#next')}
+ else if(b.id==='next'){P.n++;P.pick=null;drawPlay('.opts button');if($('play').getBoundingClientRect().top<70)to($('play'))}
+ else if(d.again){if(d.again==='miss')setMode('flash',P.wrong.map(p=>p.t));else{start();drawPlay()}}
+ else if(d.see){sel=+d.see;draw();to($('panel'))}
+ else if(d.shaky){for(const i of d.shaky.split(','))cf()[i]='shaky';draw();b.textContent='Marked on your map';b.disabled=true}
  else if(d.drop){files.splice(d.drop,1);drawFiles()}
  else if(d.card){if(hide){open.has(d.card)?open.delete(d.card):open.add(d.card);drawCards();$('k'+d.card).focus({preventScroll:true})}}
  else if(b.id==='stop')ctl?.abort();
  else if(b.id==='edit'){edit=!edit;drawPanel();$('edit').focus({preventScroll:true})}
  else if(b.id==='back')to($('left'));
  else if(b.id==='hide'){hide=!hide;open.clear();drawCards()}
- else if(b.id==='weak'){weak=!weak;drawCards()}
- else if(b.id==='del'){if(b.textContent!=='Tap again to delete')b.textContent='Tap again to delete';else{const m=M();s.maps=s.maps.filter(x=>x!==m);delete s.conf[m.id];s.cur='demo';sel=0;draw()}}
+ else if(b.id==='weak'){weak=!weak;start();drawCards();drawPlay()}
+ else if(b.id==='del'){if(b.textContent!=='Tap again to delete')b.textContent='Tap again to delete';else{const m=M();s.maps=s.maps.filter(x=>x!==m);delete s.conf[m.id];delete s.miss[m.id];s.cur='demo';sel=0;draw()}}
 });
 draw();
 fetch('/api/map').then(r=>r.json()).then(d=>{closed=d.ready===false;$('soon').hidden=!closed}).catch(()=>{});

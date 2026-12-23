@@ -70,9 +70,11 @@
 
 <section id="list"><div class="wrap">
   <h2 id="count"></h2>
-  <p class="soft" style="margin-block:10px 18px">Hide the answers, say each one aloud, then tap a card to check.</p>
-  <div class="row"><button id="hide" class="go">Hide answers</button><button id="weak">Only chapters I’m unsure of</button></div>
+  <p class="soft" id="how" style="margin-block:10px 18px"></p>
+  <div id="modes" role="group" aria-label="Ways to study"><button data-mode="list">All points</button><button data-mode="flash">Flashcards</button><button data-mode="quiz">Quiz</button></div>
+  <div class="row"><button id="hide">Hide answers</button><button id="weak">Only chapters I’m unsure of</button></div>
   <div id="cards"></div>
+  <div id="play" hidden></div>
 </div></section>
 
 <section id="faq"><div class="wrap">
@@ -86,7 +88,7 @@
 </div></section>
 </main>
 <footer><div class="wrap"><a class="logo" href="#top"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 5 53 54"><path d="M47.6 18.6A21 21 0 1 0 47.6 45.4" fill="none" stroke="#fff" stroke-width="11"/><circle cx="50" cy="32" r="7.5" fill="#ff8fc4"/></svg>Chapterline</a><p>Read everything once. Memorise what matters.</p></div></footer>
-<script src="answer.js"></script><script src="evidence.js"></script><script src="app.js"></script>
+<script src="answer.js"></script><script src="evidence.js"></script><script src="study.js"></script><script src="app.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
