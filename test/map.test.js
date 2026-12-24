@@ -89,6 +89,8 @@ test('free Cloudflare AI: streams, sends photos, and explains its limits', async
   assert.equal(got.url, '/accounts/acc/ai/v1/chat/completions'); assert.equal(got.auth, 'Bearer cf-secret');
   assert.equal(got.body.model, '@cf/qwen/qwen3.8-27b'); assert.equal(got.body.reasoning_effort, 'low');
   assert.match(got.body.messages[1].content[0].image_url.url, /^data:image\/jpeg;base64,AAAA$/);
+  await go({ notes, known: [{ n: 'Ohm', p: ['V = IR'] }, { n: 'KVL', p: [] }] });
+  assert.match(got.body.messages[1].content, /<earlier_chapters>\n1\. Ohm: V = IR\n2\. KVL: \n/); assert.match(got.body.messages[1].content, /is number 3\./);
   reply = stream('"length"'); assert.equal((await go()).at(-1).error, 'incomplete');
   reply = stream('null'); assert.equal((await go()).at(-1).error, 'incomplete');
   const no = (status, code) => (res) => res.writeHead(status).end(JSON.stringify({ errors: [{ code, message: 'secret detail' }] }));
