@@ -93,7 +93,7 @@ const K='module-map-v1',T={know:'I know it',shaky:'Shaky',lost:'No idea'},LN={m:
 const LD={m:'Know these without looking.',u:'Be able to explain these in your own words.',r:'Read once. Don’t memorise.'};
 let closed=false,s={maps:[],cur:'demo',conf:{},draft:{},miss:{},at:{}},sel=0,hide=false,scope='all',edit=false,open=new Set(),files=[],ctl=null; const MAXIMG=8;
 try{const o=JSON.parse(localStorage.getItem(K));if(o&&Array.isArray(o.maps))s={...s,...o}}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(s));return true}catch(e){return false}};
+const save=()=>{s.at[s.cur]=sel;s.mode=mode;try{localStorage.setItem(K,JSON.stringify(s));return true}catch(e){return false}};
 const M=()=>[...fixed,...s.maps].find(m=>m.id===s.cur)||demo;
 const cf=()=>s.conf[M().id]||(s.conf[M().id]={});
 const say=t=>{$('status').textContent=t;if(ctl&&t&&view!=='make')toast(t)};
@@ -184,7 +184,7 @@ const drawCards=()=>{
  $('hide').textContent=hide?'Show answers':'Hide answers';$('hide').className=hide?'on':'';
  $('cards').innerHTML=show.length?show.map(o=>{const h=hide&&o.x.a&&!open.has(o.k);return `<button class="card ${h?'hid':''}" id="k${o.k}" data-card="${o.k}"><small>Chapter ${o.i+1}</small>${esc(o.x.t)}${o.x.a?`<b>${h?'Tap to check':ans(o.x.a)}</b>`:''}</button>`}).join(''):'<p>Nothing here right now.</p>';
 };
-const track=()=>{s.at[s.cur]=sel;s.mode=mode;save();history.pushState(snap(),'','#study')};
+const track=()=>{save();history.pushState(snap(),'','#study')};
 const setMode=(x,only)=>{const same=mode===x;mode=x;start(only);drawCards();drawPlay();if(!same)track()};
 const goTo=i=>{sel=+i;edit=false;mode='learn';draw();track();up()};
 const openMap=id=>{s.cur=id;sel=s.at[id]||0;edit=false;open.clear();mode=wide.matches?'learn':'map';draw();go('study')};
