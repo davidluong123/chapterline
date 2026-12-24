@@ -14,8 +14,8 @@
 </head>
 <body>
 <header id="top"><div class="wrap">
-  <a class="logo" href="#top" aria-label="Chapterline home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 5 53 54"><path d="M47.6 18.6A21 21 0 1 0 47.6 45.4" fill="none" stroke="#fff" stroke-width="11"/><circle cx="50" cy="32" r="7.5" fill="#ff8fc4"/></svg>Chapterline</a>
-  <nav aria-label="Main"><a href="#work">Study</a><a href="#faq">Questions</a></nav>
+  <a class="logo" href="#home" aria-label="Chapterline home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 5 53 54"><path d="M47.6 18.6A21 21 0 1 0 47.6 45.4" fill="none" stroke="#fff" stroke-width="11"/><circle cx="50" cy="32" r="7.5" fill="#ff8fc4"/></svg>Chapterline</a>
+  <nav aria-label="Main"><a href="#home" class="own">My modules</a><a href="#faq">Questions</a></nav>
   <a class="btn pinkbtn" href="#make">Make a map</a>
 </div></header>
 
@@ -23,7 +23,7 @@
   <div>
     <h1>Know what to memorise, and what to just read.</h1>
     <p class="lead">Add your notes. Chapterline sorts every chapter by what matters and shows how the whole module connects.</p>
-    <div class="row"><a class="btn pinkbtn" href="#make">Make a map from my notes</a><a class="btn ghost" href="#work">See how it works</a></div>
+    <div class="row"><a class="btn pinkbtn" href="#make">Make a map from my notes</a><a class="btn ghost" href="#study" data-map="example-circuits">See an example</a></div>
     <p class="fine">Free. No sign-up.</p>
   </div>
   <div class="shot" role="img" aria-label="Example map of a circuits module. Thévenin is selected. It links back to Series and parallel and Nodal analysis, and shows what to memorise, understand and just read.">
@@ -37,10 +37,15 @@
 </div></section>
 
 <main>
+<section id="home"><div class="wrap">
+  <h1>My modules</h1>
+  <div id="mods"></div>
+  <div class="row small"><button data-map="demo">How this app works</button><button data-map="example-circuits">See an example map</button><label class="btn" for="copy">Open a saved copy</label><input type="file" id="copy" accept=".json,application/json"></div>
+</div></section>
 <section id="make"><div class="wrap">
   <div>
     <h2>Turn your notes into a map</h2>
-    <p class="soft" style="margin-top:12px;max-width:44ch">Add one chapter or a whole module. Every point is sorted into one of three groups.</p>
+    <p class="soft" style="margin-top:12px;max-width:44ch"><b>Start with one chapter.</b> You’ll get a better map, and you can add the next chapter after. Every point is sorted into one of three groups.</p>
     <ul class="points">
       <li><i style="background:#ff8fc4"></i><div><h3>Memorise</h3><p class="soft">Formulas, definitions and steps to know without looking.</p></div></li>
       <li><i style="background:#f5d532"></i><div><h3>Understand</h3><p class="soft">Ideas to explain in your own words.</p></div></li>
@@ -49,7 +54,8 @@
   </div>
   <form id="form">
     <div id="soon" hidden><h3>Map building opens soon</h3><p>Chapterline is still in testing. For now, you can explore a finished map.</p><button type="button" id="try" class="go">Open the example map</button></div>
-    <div><label for="name">Module name</label><input type="text" id="name" maxlength="80" autocomplete="off"></div>
+    <div id="target" hidden><label for="into">Where should this go?</label><select id="into"></select></div>
+    <div id="nameb"><label for="name">Module name</label><input type="text" id="name" maxlength="80" autocomplete="off"></div>
     <div><input type="file" id="file" multiple accept=".pdf,.pptx,.docx,.txt,.md,image/jpeg,image/png,image/webp"><label id="filebtn" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Choose files or drop them here<span class="small soft">PDF, PowerPoint, Word, text or photos</span></label></div>
     <ul id="files"></ul>
     <div><label for="notes">Or paste your notes</label><textarea id="notes" rows="5"></textarea></div>
@@ -61,12 +67,12 @@
 </div></section>
 
 <section id="work"><div class="wrap">
-  <div class="head"><h2 class="sr">Your maps</h2><select id="pick" aria-label="Choose a map"></select><div id="known"></div></div>
+  <div class="head"><h2 class="sr">Your maps</h2><select id="pick" aria-label="Choose a map"></select><input type="text" id="newname" aria-label="New module name" maxlength="80" hidden><div id="known"></div></div>
   <div id="main">
-    <div id="left"><div id="map"></div><p id="mapnote"></p><button id="del" hidden>Delete this map</button></div>
+    <div id="left"><div id="map"></div><p id="mapnote"></p><div class="row" id="own"><button id="more" class="go">Add a chapter</button><button id="ren">Rename</button><button id="copyout">Save a copy</button><button id="del">Delete</button></div></div>
     <div id="side">
-      <div id="modes" role="group" aria-label="Ways to study"><button data-mode="map">Map</button><button data-mode="learn">Learn</button><button data-mode="flash">Cards</button><button data-mode="quiz">Quiz</button><button data-mode="list">List</button></div>
-      <div id="tools"><div id="scope" role="group" aria-label="Which chapters"><button data-scope="all">All chapters</button><button data-scope="one"></button><button data-scope="weak">Not sure yet</button></div><button id="hide">Hide answers</button></div>
+      <div id="modes" role="group" aria-label="Ways to study"><button data-mode="map">Map</button><button data-mode="learn">Learn</button><button data-mode="flash">Cards</button><button data-mode="quiz">Quiz</button><button data-mode="list">Summary</button></div>
+      <div id="tools"><div id="scope" role="group" aria-label="Which chapters"><button data-scope="all">All chapters</button><button data-scope="one"></button><button data-scope="weak">Not sure yet</button></div><button id="hide">Hide answers</button><button id="print">Print</button></div>
       <div id="panel"></div>
       <div id="cards"></div>
       <div id="play" hidden></div>
@@ -80,12 +86,15 @@
     <details><summary>Do I still need to read my notes?</summary><p>Yes. Read them once first. The map shows you what to spend time remembering, and what to go back to when you’re stuck.</p></details>
     <details><summary>Can the map be wrong?</summary><p>Yes. AI makes it, so it can miss a point or put one in the wrong group. Check it against your notes. You can move or remove anything that looks wrong.</p></details>
     <details><summary>What happens to my notes?</summary><p>They’re sent to an AI model run by Cloudflare (Alibaba’s open Qwen3.8) to build your map. Cloudflare says it doesn’t train AI on them or keep them afterwards. Chapterline doesn’t store them. Finished maps stay in your browser.</p></details>
-    <details><summary>Will I see my maps on another device?</summary><p>Not yet. Maps are saved in the browser you made them in.</p></details>
+    <details><summary>What happens if I upload again?</summary><p>Your old map stays. Choose “Add to” to put new chapters on the same map, linked to the earlier ones, or start a new module. If a chapter has the same name as one you already have, it’s updated.</p></details>
+    <details><summary>Can I lose my maps?</summary><p>Maps are saved in the browser you made them in, so clearing your browsing data deletes them and other devices can’t see them. Press “Save a copy” under your map to keep a file. You can open that file on any device.</p></details>
+    <details><summary>Why are there only a few free maps a day?</summary><p>The AI is free for a limited amount each day, shared by everyone. Cards, quizzes and summaries have no limit.</p></details>
   </div>
 </div></section>
 </main>
 <footer><div class="wrap"><a class="logo" href="#top"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 5 53 54"><path d="M47.6 18.6A21 21 0 1 0 47.6 45.4" fill="none" stroke="#fff" stroke-width="11"/><circle cx="50" cy="32" r="7.5" fill="#ff8fc4"/></svg>Chapterline</a><p>Read everything once. Memorise what matters.</p></div></footer>
-<script src="answer.js"></script><script src="evidence.js"></script><script src="format.js"></script><script src="study.js"></script><script src="app.js"></script>
+<div id="toast" role="status" hidden></div>
+<script src="answer.js"></script><script src="evidence.js"></script><script src="format.js"></script><script src="module.js"></script><script src="study.js"></script><script src="app.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

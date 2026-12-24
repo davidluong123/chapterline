@@ -91,12 +91,22 @@ const fixed=[demo,example],isFixed=m=>fixed.includes(m);
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const K='module-map-v1',T={know:'I know it',shaky:'Shaky',lost:'No idea'},LN={m:'Memorise',u:'Understand',r:'Just read'};
 const LD={m:'Know these without looking.',u:'Be able to explain these in your own words.',r:'Read once. Don’t memorise.'};
-let closed=false,s={maps:[],cur:'demo',conf:{},draft:{},miss:{}},sel=0,hide=false,scope='all',edit=false,open=new Set(),files=[],ctl=null; const MAXIMG=8;
+let closed=false,s={maps:[],cur:'demo',conf:{},draft:{},miss:{},at:{}},sel=0,hide=false,scope='all',edit=false,open=new Set(),files=[],ctl=null; const MAXIMG=8;
 try{const o=JSON.parse(localStorage.getItem(K));if(o&&Array.isArray(o.maps))s={...s,...o}}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(s));return true}catch(e){return false}};
 const M=()=>[...fixed,...s.maps].find(m=>m.id===s.cur)||demo;
 const cf=()=>s.conf[M().id]||(s.conf[M().id]={});
-const say=t=>$('status').textContent=t;
+const say=t=>{$('status').textContent=t;if(ctl&&t&&view!=='make')toast(t)};
+let view='home',toastT;
+const toast=(t,label,fn,ms)=>{clearTimeout(toastT);const b=$('toast');b.hidden=!t;b.innerHTML=t?`<span>${esc(t)}</span>${label?`<button>${esc(label)}</button>`:''}`:'';if(label)b.querySelector('button').onclick=()=>{b.hidden=true;fn()};if(t&&ms)toastT=setTimeout(()=>b.hidden=true,ms)};
+// Run a change that can be taken back.
+const undoable=(msg,fn)=>{const old=JSON.stringify(s),was=sel;fn();toast(msg,'Undo',()=>{s=JSON.parse(old);sel=was;save();draw();if(view==='home')drawHome()},9000)};
+const own=()=>s.maps.length>0;
+const snap=()=>({view,mode,sel,cur:s.cur});
+const show=v=>{view=v;if(ctl&&v!=='make')toast($('status').textContent||'Building your map…');else toast('');document.body.dataset.view=v;if(v==='home')drawHome();if(!own()&&v!=='home')to($(v==='make'?'make':'work'));else if(v!=='faq')scrollTo({top:0,behavior:'instant'})};
+const go=v=>{show(v);history.pushState(snap(),'','#'+v)};
+const drawHome=()=>{$('mods').innerHTML=s.maps.map(m=>{const c=s.conf[m.id]||{},k=m.ch.filter((_,i)=>c[i]==='know').length,w=m.ch.filter((_,i)=>c[i]==='shaky'||c[i]==='lost').length;return `<button class="mod" data-map="${esc(m.id)}"><strong>${esc(m.title)}</strong><span>${m.ch.length} ${m.ch.length===1?'chapter':'chapters'}${w?`, ${w} to go over`:''}</span><progress max="${m.ch.length}" value="${k}" aria-label="Chapters known"></progress><small>${k} of ${m.ch.length} known</small></button>`}).join('')+'<button class="mod add" data-make="new"><strong>+ New module</strong><span>Start with one chapter</span></button>'};
+const drawInto=v=>{$('target').hidden=!own();$('into').innerHTML='<option value="new">A new module</option>'+s.maps.map(m=>`<option value="${esc(m.id)}">Add to: ${esc(m.title)}</option>`).join('');$('into').value=s.maps.some(m=>m.id===v)?v:'new';$('nameb').hidden=$('into').value!=='new'};
 
 const wide=matchMedia('(min-width:900px)');
 const pos=(i,n)=>({x:n<3?50:i===0?50:i===n-1&&n%2===0?50:i%2?22:78,y:(i+.5)/n*100});
@@ -106,7 +116,7 @@ const drawMap=()=>{
  const path=l=>{const a=pos(l[0],n),b=pos(l[1],n),same=Math.abs(a.x-b.x)<5,far=l[1]-l[0]>1,cx=same?(a.x>60?46:a.x<40?54:a.x+(far?46:0)):(a.x+b.x)/2+(far?(b.x>a.x?-10:10):0);return `<path class="${hit(l)?'hit':''}" d="M${a.x} ${a.y}Q${cx} ${(a.y+b.y)/2} ${b.x} ${b.y}"/>`};
  $('map').innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+[...m.ln].sort((a,b)=>hit(a)-hit(b)).map(path).join('')+'</svg>'+m.ch.map((c,i)=>{const p=pos(i,n),k=cf()[i];return `<button class="node ${i===sel?'sel':near.has(i)?'near':''}" id="n${i}" data-go="${i}" aria-pressed="${i===sel}" style="left:${p.x}%;top:${p.y}%"><b>${i+1}. ${esc(c.n)}</b><span class="${k||''}">${k?T[k]:c.it.filter(x=>x.l==='m').length+' to memorise'}</span></button>`}).join('');
  const kn=m.ch.filter((_,i)=>cf()[i]==='know').length;$('known').innerHTML=`<span>${kn} of ${n} ${n===1?'chapter':'chapters'} known</span><progress max="${n}" value="${kn}" aria-label="Chapters known"></progress>`;
- $('mapnote').textContent=m.note;$('del').hidden=isFixed(m);$('del').textContent='Delete this map';
+ $('mapnote').textContent=m.note;$('own').hidden=isFixed(m);
 };
 const ans=a=>{const p=listParts(a);return p?`<span class="set">${p.map(x=>`<span>${esc(x)}</span>`).join(' ')}</span>`:esc(a)};
 const chips=(t,ls,k)=>ls.length?`<p class="chips"><span>${t}</span>${ls.map(l=>`<button data-go="${l[k]}">${l[k]+1}. ${esc(M().ch[l[k]].n)}</button>`).join('')}</p>`:'';
@@ -138,7 +148,7 @@ const start=(only,fresh)=>{
  P.key=key;Ps[mode]=P;
 };
 const tip=()=>{
- const m=M(),a=study.advise(m,P.wrong.map(p=>p.i),cf());if(!a)return '<p>Nothing missed. Try again in a few days to check it stays.</p>';
+ const m=M(),a=study.advise(m,P.wrong.map(p=>p.i),cf());if(!a)return `<p>Nothing missed. Try again in a few days to check it stays.</p>${scope==='one'&&cf()[sel]!=='know'?`<div class="row"><button data-known="${sel}">Mark chapter ${sel+1} as known</button></div>`:''}`;
  const ids=[...new Set(P.wrong.map(p=>p.i))].sort((x,y)=>x-y);
  return `<div class="tip"><h3>What to do next</h3><p>${a.first===a.worst?`Go back to <b>${a.worst+1}. ${esc(m.ch[a.worst].n)}</b>.`:`Start with <b>${a.first+1}. ${esc(m.ch[a.first].n)}</b>, then <b>${a.worst+1}. ${esc(m.ch[a.worst].n)}</b>, because it builds on it.${a.why?' '+esc(a.why):''}`}</p><div class="row"><button class="go" data-see="${a.first}">Open chapter ${a.first+1}</button><button data-shaky="${ids.join()}">Mark ${ids.length===1?'chapter '+(ids[0]+1):'these chapters'} as shaky</button></div></div>
  <h3>Points to go over</h3><ul class="over">${[...new Map(P.wrong.map(p=>[p.t,p])).values()].map(p=>`<li><small>Chapter ${p.i+1}</small>${esc(p.t)}<b>${esc(p.a)}</b></li>`).join('')}</ul>`;
@@ -147,13 +157,13 @@ const proof=p=>(p.w?`<small>Why: ${esc(p.w)}</small>`:'')+(p.e?`<small>From your
 const drawPlay=(focus)=>{
  const b=$('play');b.hidden=!P;if(!P)return b.innerHTML='';
  if(mode==='flash'){
-  if(!P.total)b.innerHTML='<p>No cards here. Choose “All chapters”.</p>';
+  if(!P.total)b.innerHTML=`<p>${scope==='weak'?'You’ve marked every chapter as known. Nice work.':'No cards here.'} Choose “All chapters” to keep going.</p>`;
   else if(!P.deck.length)b.innerHTML=`<h3 class="big" role="status">All ${P.total} ${P.total===1?'card':'cards'} done</h3>${tip()}<div class="row"><button data-again="1" class="${P.wrong.length?'':'go'}">Go again</button>${P.wrong.length?'<button data-again="miss">Only the ones I missed</button>':''}</div>`;
   else{const c=P.deck[0];b.innerHTML=`<p class="soft small" role="status">${P.got} of ${P.total} known</p><progress max="${P.total}" value="${P.got}" aria-label="Cards known"></progress>
-   <button id="flip" class="flash ${P.flip?'back':''}" ${P.flip?'disabled':''}><small>Chapter ${c.i+1}: ${esc(c.chapter)}</small><span class="q">${esc(c.t)}</span>${P.flip?`<b>${ans(c.a)}</b>${proof(c)}`:'<em>Tap to see the answer</em>'}</button>
+   <button id="flip" class="flash ${P.flip?'back':''}" ${P.flip?'disabled':''}><small>Chapter ${c.i+1}: ${esc(c.chapter)}</small><span class="q">${esc(c.t)}</span>${P.flip?`<b>${ans(c.a)}</b>${proof(c)}`:`<em>${(listParts(c.a)||[]).length>4?`Name all ${listParts(c.a).length}, then tap to check`:'Tap to see the answer'}</em>`}</button>
    ${P.flip?'<div class="two"><button id="no">Not yet</button><button id="yes" class="go">I knew it</button></div>':''}`}
  }else{
-  if(!P.qs.length)b.innerHTML='<p>There aren’t enough points here for a quiz. Choose “All chapters”.</p>';
+  if(!P.qs.length)b.innerHTML=`<p>${scope==='weak'?'You’ve marked every chapter as known. Nice work.':'There aren’t enough points here for a quiz.'} Choose “All chapters” to keep going.</p>`;
   else if(P.n>=P.qs.length)b.innerHTML=`<h3 class="big" role="status">You got ${P.right} out of ${P.qs.length}</h3>${tip()}<div class="row"><button data-again="1" class="${P.wrong.length?'':'go'}">New quiz</button>${P.wrong.length?'<button data-again="miss">Practise what I missed</button>':''}</div>`;
   else{const q=P.qs[P.n],done=P.pick!==null,good=done&&q.options[P.pick]===q.a;
    b.innerHTML=`<p class="soft small">Question ${P.n+1} of ${P.qs.length}</p><progress max="${P.qs.length}" value="${P.n}" aria-label="Quiz progress"></progress>
@@ -168,15 +178,17 @@ const drawCards=()=>{
  document.body.dataset.mode=mode;
  for(const b of document.querySelectorAll('[data-mode]')){if(b===document.body)continue;const on=b.dataset.mode===mode||(wide.matches&&learn&&b.dataset.mode==='learn');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
  for(const b of document.querySelectorAll('[data-scope]')){const on=b.dataset.scope===scope;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(b.dataset.scope==='one')b.textContent='Chapter '+(sel+1)}
- $('panel').hidden=!learn;$('tools').hidden=learn;$('hide').hidden=$('cards').hidden=mode!=='list';
+ $('panel').hidden=!learn;$('tools').hidden=learn;$('hide').hidden=$('print').hidden=$('cards').hidden=mode!=='list';
  if(mode!=='list')return $('cards').innerHTML='';
  const show=M().ch.flatMap((c,i)=>c.it.map((x,j)=>({i,k:i+'-'+j,x})).filter(o=>o.x.l==='m')).filter(o=>inScope(o.i));
  $('hide').textContent=hide?'Show answers':'Hide answers';$('hide').className=hide?'on':'';
  $('cards').innerHTML=show.length?show.map(o=>{const h=hide&&o.x.a&&!open.has(o.k);return `<button class="card ${h?'hid':''}" id="k${o.k}" data-card="${o.k}"><small>Chapter ${o.i+1}</small>${esc(o.x.t)}${o.x.a?`<b>${h?'Tap to check':ans(o.x.a)}</b>`:''}</button>`}).join(''):'<p>Nothing here right now.</p>';
 };
-const setMode=(x,only)=>{mode=x;start(only);drawCards();drawPlay()};
-const goTo=i=>{sel=+i;edit=false;mode='learn';draw();up()};
-const draw=()=>{sel=Math.min(sel,M().ch.length-1);$('pick').innerHTML=[...fixed,...s.maps].map(m=>`<option value="${m.id}" ${m===M()?'selected':''}>${m===demo?'Guide: ':m===example?'Example: ':''}${esc(m.title)}</option>`).join('');document.body.classList.toggle('returning',s.maps.length>0);drawMap();drawPanel();const st=M().id+JSON.stringify(M().ch.map(c=>c.it.map(x=>x.l+x.t)));if(st!==stamp){stamp=st;Ps={}}start();drawPlay();drawCards();save()};
+const track=()=>{s.at[s.cur]=sel;s.mode=mode;save();history.pushState(snap(),'','#study')};
+const setMode=(x,only)=>{const same=mode===x;mode=x;start(only);drawCards();drawPlay();if(!same)track()};
+const goTo=i=>{sel=+i;edit=false;mode='learn';draw();track();up()};
+const openMap=id=>{s.cur=id;sel=s.at[id]||0;edit=false;open.clear();mode=wide.matches?'learn':'map';draw();go('study')};
+const draw=(quiet)=>{sel=Math.min(sel,M().ch.length-1);$('pick').innerHTML=[...fixed,...s.maps].map(m=>`<option value="${m.id}" ${m===M()?'selected':''}>${m===demo?'Guide: ':m===example?'Example: ':''}${esc(m.title)}</option>`).join('');document.body.classList.toggle('returning',s.maps.length>0);drawMap();drawPanel();const st=M().id+JSON.stringify(M().ch.map(c=>c.it.map(x=>x.l+x.t)));if(st!==stamp){stamp=st;Ps={}}start();drawPlay();drawCards();if(!quiet)save()};
 const to=e=>e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
 // Bring the top of the study area back only when it has scrolled out of view.
 const up=()=>{const t=$('side').getBoundingClientRect().top;if(t<(wide.matches?60:-4)||t>innerHeight*.6)$('side').scrollIntoView({behavior:'instant',block:'start'})};
@@ -205,21 +217,23 @@ const addFiles=async list=>{
  $('build').disabled=true;const bad=[];
  for(const f of list){say('Reading '+f.name+'…');
   try{let r;const n=f.name.toLowerCase();
-   if(f.size>40e6)throw Error('big');
+   if(f.size>40e6)throw Error('big');if(files.some(x=>x.name===f.name&&x.size===f.size))throw Error('same');
    if(n.endsWith('.pdf'))r=await readPdf(f);else if(n.endsWith('.pptx'))r=await readZip(f,true);else if(n.endsWith('.docx'))r=await readZip(f,false);
    else if(/^image\/(jpeg|png|webp)$/.test(f.type)){r={text:'',imgs:[await shrink(await createImageBitmap(f))],info:'photo'}}
-   else if(/\.(txt|md)$/.test(n))r={text:await f.text(),info:'text'};else throw Error('type');
-   files.push({name:f.name,...r});
-  }catch(e){bad.push(f.name+': '+({big:'over 40 MB',scan:'no pages found',empty:'no text found',type:'this file type isn’t supported',load:'the file reader didn’t load, try again'}[e.message]||'couldn’t be opened'))}
+   else if(/\.(txt|md)$/.test(n))r={text:await f.text(),info:'text'};else throw Error(/\.(ppt|doc|pages|key|odt|odp|xlsx?)$/.test(n)?'old':/\.hei[cf]$/.test(n)?'heic':'type');
+   files.push({name:f.name,size:f.size,...r});
+  }catch(e){bad.push(f.name+': '+({big:'over 40 MB',scan:'no pages found',empty:'no text found',type:'use a PDF, PowerPoint, Word, text file or photo',old:'save it as a PDF first, then add the PDF',heic:'save it as a JPG first, or take a screenshot of it',same:'you already added this file',load:'the file reader didn’t load, try again'}[e.message]||(e?.name==='PasswordException'?'it’s locked with a password':'couldn’t be opened')))}
  }
- drawFiles();$('build').disabled=!!ctl;say(bad.length?'Not added. '+bad.join('. ')+'.':'');
+ drawFiles();$('build').disabled=!!ctl;const n=moduleMap.batch(files,MAXIMG);say([bad.length?'Not added. '+bad.join('. ')+'.':'',n<files.length?`We’ll start with the first ${n===1?'file':n+' files'}. The rest will wait here for you, because one part at a time makes a better map.`:''].filter(Boolean).join(' '));
 };
 
-const tidy=(d,name,cut,notes,exam)=>{
+const tidy=(d,name,cut,notes,exam,k=0)=>{
  const str=(x,n=400)=>typeof x==='string'||typeof x==='number'?String(x).trim().slice(0,n):'',arr=x=>Array.isArray(x)?x:[],ids={};
  const ch=[];arr(d?.chapters).slice(0,8).forEach((c,i)=>{const it=[...arr(c?.memorise).map(x=>({l:'m',t:str(x?.t),a:str(x?.a),w:str(x?.w,160),from:str(x?.from,200)})).map(({from,...x})=>({...x,...evidence({...x,from},notes,exam)})),...arr(c?.understand).map(t=>({l:'u',t:str(t)})),...arr(c?.read).map(t=>({l:'r',t:str(t)}))].filter(x=>x.t);if(!it.length||!str(c?.name))return;ids[i+1]=ch.length;ch.push({n:str(c.name,60),it,q:str(c.check?.q),a:str(c.check?.a,800)})});
  if(!ch.length)return null;const seen=new Set();
- const ln=arr(d.links).map(l=>[ids[l?.from],ids[l?.to],str(l?.why)]).filter(l=>l[0]!==undefined&&l[1]!==undefined&&l[0]<l[1]&&!seen.has(l[0]+'-'+l[1])&&seen.add(l[0]+'-'+l[1]));
+ // When adding to a map, chapters 1 to k are already on it. They are kept as -1 to -k here.
+ const raw=arr(d.links),own2=k&&raw.length&&!raw.some(l=>l?.to>k)?0:k,num=n=>n>=1&&n<=own2?-n:ids[n-own2];
+ const ln=raw.map(l=>[num(l?.from),num(l?.to),str(l?.why)]).filter(l=>l[0]!==undefined&&l[1]!==undefined&&l[1]>=0&&l[0]<l[1]&&!seen.has(l[0]+'-'+l[1])&&seen.add(l[0]+'-'+l[1]));
  return {id:'m'+Date.now(),title:name||str(d.title,80)||'My module',note:'Made by AI from your notes. It can be wrong, so check it before an exam.'+(cut?' '+cut:''),ch,ln};
 };
 const askServer=async(data,signal,onText)=>{
@@ -233,32 +247,48 @@ const askServer=async(data,signal,onText)=>{
 };
 const build=async()=>{
  if(closed)return say('Map building isn’t open yet. Try the example map for now.');
- const notes=$('notes').value.trim(),exam=$('exam').value.trim().slice(0,30000),name=$('name').value.trim(),max=MAXIMG,allImg=files.flatMap(f=>f.imgs||[]),imgs=allImg.slice(0,max);
- let text=files.filter(f=>f.text).map(f=>'=== '+f.name+' ===\n'+f.text).join('\n\n')+(notes?'\n\n=== Pasted notes ===\n'+notes:'');
+ const notes=$('notes').value.trim(),exam=$('exam').value.trim().slice(0,30000),target=s.maps.find(m=>m.id===$('into').value),name=target?target.title:$('name').value.trim(),max=MAXIMG,now=files.slice(0,moduleMap.batch(files,max)),allImg=now.flatMap(f=>f.imgs||[]),imgs=allImg.slice(0,max);
+ if(target&&target.ch.length>=moduleMap.MAX_CHAPTERS)return say('This module already has '+moduleMap.MAX_CHAPTERS+' chapters, which is the most one map can hold. Start a new module for the rest.');
+ let text=now.filter(f=>f.text).map(f=>'=== '+f.name+' ===\n'+f.text).join('\n\n')+(notes?'\n\n=== Pasted notes ===\n'+notes:'');
  if(text.trim().length<80&&!imgs.length)return say('Add a file or paste a few paragraphs of notes first.');
- const cut=[text.length>75000?'Only the first part of your notes was used because they were very long.':'',allImg.length>max?`Only the first ${max} photos or scanned pages were used.`:''].filter(Boolean).join(' ');
+ const cut=[text.length>75000?'Only the first part of your notes was used because one file was very long. Split it into chapters for a full map.':'',allImg.length>max?`Only the first ${max} photos or scanned pages were used.`:''].filter(Boolean).join(' ');
  text=text.slice(0,75000);ctl=new AbortController();$('build').disabled=true;$('stop').hidden=false;say('Reading your notes. This can take a minute or two…');
  try{
-  const d=await askServer({name,exam,notes:text,images:await Promise.all(imgs.map(b64))},ctl.signal,t=>{const n=(t.match(/"name"\s*:/g)||[]).length;if(n)say(`Building your map. ${n} ${n===1?'chapter':'chapters'} so far…`)});
-  const m=tidy(d,name,cut,text,exam);if(!m)return say('I couldn’t find enough in those notes to make a map. Try adding more.');
-  s.maps.unshift(m);s.cur=m.id;sel=0;edit=false;open.clear();files=[];s.draft={};$('form').reset();drawFiles();draw();say('');if(!save())$('mapnote').textContent+=' This browser couldn’t save it, so it will be gone when you close the page.';document.body.classList.remove('making');mode=wide.matches?'learn':'map';drawCards();to($('work'));
- }catch(e){say(e?.name==='AbortError'?'Stopped.':{person_limit:'You’ve made all your maps for today. Come back tomorrow.',day_limit:'Today’s free maps are all used up. Come back tomorrow.',busy:'It’s busy right now. Try again in a minute.',too_big:'That’s too much at once. Remove a few photos and try again.',too_short:'Add a bit more to your notes first.',refused:'Those notes couldn’t be used. Try different ones.',incomplete:'The map came back incomplete. Try again, or add fewer notes.',not_set_up:'Map building isn’t switched on yet.'}[e?.code]||'Something went wrong. Your notes are still here, so try again.')}
+  const known=target?moduleMap.outline(target):[];
+  const d=await askServer({name,exam,known,notes:text,images:await Promise.all(imgs.map(b64))},ctl.signal,t=>{const n=(t.match(/"name"\s*:/g)||[]).length;if(n)say(`Building your map. ${n} ${n===1?'chapter':'chapters'} so far…`)});
+  const m=tidy(d,name,cut,text,exam,known.length);if(!m)return say('I couldn’t find enough in those notes to make a map. Try adding more.');
+  const at=s.maps.findIndex(x=>x.id===target?.id);let first=0,done;
+  if(at>=0){const j=moduleMap.join(s.maps[at],m);s.maps[at]={...j.map,note:cut||j.map.note};m.id=target.id;first=j.added[0]??j.updated[0]??0;
+   done=[j.added.length?`${j.added.length} ${j.added.length===1?'chapter':'chapters'} added`:'',j.updated.length?`${j.updated.length} updated`:'',j.full?'some left out because the map is full':''].filter(Boolean).join(', ')+'.'}
+  else{s.maps.unshift(m);done='Your map is ready.'}
+  files=files.slice(now.length);$('notes').value=s.draft.notes='';if(!files.length)$('exam').value=s.draft.exam='';$('name').value=s.draft.name='';drawFiles();drawInto(m.id);ctl=null;say('');
+  const see=()=>{s.cur=m.id;sel=first;edit=false;open.clear();mode=wide.matches||at>=0?'learn':'map';draw();go('study')},wait=files.length;
+  if(!save())done+=' This browser couldn’t save it, so press “Save a copy” before you close the page.';
+  if(view==='make'){see();toast(done+(wait?` ${wait} ${wait===1?'file is':'files are'} still waiting.`:' Try the quiz, then add the next chapter.'),wait?'Add next':'',()=>{drawInto(m.id);go('make')},wait?0:7000)}else{draw();toast(done,'Open',see)}
+ }catch(e){console.error(e);say(e?.name==='AbortError'?'Stopped.':{person_limit:'You’ve made all your free maps for today. They come back at 8am Singapore time. Cards and quizzes still work.',day_limit:'Today’s free maps are all used up. They come back at 8am Singapore time. Cards and quizzes still work.',busy:'It’s busy right now. Try again in a minute.',too_big:'That’s too much at once. Remove a few photos and try again.',too_short:'Add a bit more to your notes first.',refused:'Those notes couldn’t be used. Try different ones.',incomplete:'The map came back incomplete. Try again, or add fewer notes.',not_set_up:'Map building isn’t switched on yet.'}[e?.code]||(navigator.onLine===false?'You’re offline. Your notes are still here, so try again when you’re connected.':'Something went wrong. Your notes are still here, so try again.'));if(e?.name!=='AbortError'&&view!=='make')toast('Your map couldn’t be made.','See why',()=>go('make'))}
  finally{ctl=null;$('build').disabled=false;$('stop').hidden=true}
 };
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!ctl)build()});
 for(const t of['dragover','dragleave','drop'])$('filebtn').addEventListener(t,e=>{e.preventDefault();$('filebtn').classList.toggle('drag',t==='dragover');if(t==='drop'&&!ctl)addFiles([...e.dataTransfer.files])});
 $('file').addEventListener('change',async e=>{const l=[...e.target.files];await addFiles(l);e.target.value=''});
 for(const i of['name','notes','exam']){$(i).value=s.draft[i]||'';$(i).addEventListener('input',()=>{s.draft[i]=$(i).value;save()})}
-$('pick').addEventListener('change',e=>{s.cur=e.target.value;sel=0;edit=false;open.clear();draw()});
-$('panel').addEventListener('change',e=>{const j=e.target.dataset.mv;if(j){M().ch[sel].it[j].l=e.target.value;open.clear();draw()}});
+$('pick').addEventListener('change',e=>{s.cur=e.target.value;sel=s.at[s.cur]||0;edit=false;open.clear();draw();track()});
+$('into').addEventListener('change',()=>drawInto($('into').value));
+$('panel').addEventListener('change',e=>{const j=e.target.dataset.mv;if(j)undoable('Moved.',()=>{M().ch[sel].it[j].l=e.target.value;open.clear();draw()})});
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go)goTo(d.go);
  else if(d.scope){scope=d.scope;start();drawCards();drawPlay()}
  else if(b.id==='quizthis'){scope='one';setMode('quiz');up()}
- else if(b.id==='shut')document.body.classList.remove('making')
+ else if(b.id==='shut')go(own()?'study':'home')
  else if(d.conf){const c=cf();c[sel]===d.conf?delete c[sel]:c[sel]=d.conf;draw();$('c-'+d.conf).focus({preventScroll:true})}
- else if(d.rm){M().ch[sel].it.splice(d.rm,1);open.clear();draw()}
+ else if(d.rm){if(M().ch[sel].it.length<2)toast('A chapter needs at least one point.','','',4000);else undoable('Point removed.',()=>{M().ch[sel].it.splice(d.rm,1);open.clear();draw()})}
+ else if(d.map)openMap(d.map)
+ else if(d.make||b.id==='more'){drawInto(b.id==='more'?s.cur:'new');go('make')}
+ else if(d.known){cf()[d.known]='know';draw();b.textContent='Marked as known';b.disabled=true}
+ else if(b.id==='print')window.print()
+ else if(b.id==='ren'){$('pick').hidden=true;const i=$('newname');i.hidden=false;i.value=M().title;i.focus();i.select()}
+ else if(b.id==='copyout'){const m=M(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({chapterline:1,map:m,conf:cf(),miss:miss()})],{type:'application/json'}));a.download=(m.title.replace(/[^\p{L}\p{N} _-]+/gu,'').trim()||'My module')+' - Chapterline.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Saved to your downloads. Open it from “My modules” on any device.','','',7000)}
  else if(d.mode){setMode(d.mode);up()}
  else if(b.id==='flip'){P.flip=true;drawPlay('#yes')}
  else if(b.id==='yes'||b.id==='no'){const c=P.deck.shift(),ok=b.id==='yes';if(ok){P.got++;if(!P.wrong.includes(c))mark(c.t,true)}else{mark(c.t,false);if(!P.wrong.includes(c))P.wrong.push(c);P.deck.splice(Math.min(3,P.deck.length),0,c)}P.flip=false;drawPlay('#flip');up()}
@@ -272,11 +302,25 @@ document.addEventListener('click',e=>{
  else if(b.id==='stop')ctl?.abort();
  else if(b.id==='edit'){edit=!edit;drawPanel();$('edit').focus({preventScroll:true})}
  else if(b.id==='hide'){hide=!hide;open.clear();drawCards()}
- else if(b.id==='del'){if(b.textContent!=='Tap again to delete')b.textContent='Tap again to delete';else{const m=M();s.maps=s.maps.filter(x=>x!==m);delete s.conf[m.id];delete s.miss[m.id];s.cur='demo';sel=0;draw()}}
+ else if(b.id==='del'){const m=M();undoable(`“${m.title}” deleted.`,()=>{s.maps=s.maps.filter(x=>x!==m);delete s.conf[m.id];delete s.miss[m.id];delete s.at[m.id];s.cur=s.maps[0]?.id||'demo';sel=s.at[s.cur]||0;draw();show('home')})}
 });
-draw();
 fetch('/api/map').then(r=>r.json()).then(d=>{closed=d.ready===false;$('soon').hidden=!closed}).catch(()=>{});
 $('try').addEventListener('click',()=>{s.cur=example.id;sel=4;edit=false;open.clear();draw();to($('work'))});
-for(const a of document.querySelectorAll('a[href="#make"]'))a.addEventListener('click',()=>document.body.classList.add('making'));
-wide.addEventListener('change',()=>draw());addEventListener('resize',()=>drawMap());
+// Links, the phone's Back button and refresh all keep the student where they expect to be.
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();const v=a.getAttribute('href').slice(1);if(a.dataset.map)return openMap(a.dataset.map);if(v==='make')drawInto('new');if(v==='faq'){if(view!=='home')go('home');return to($('faq'))}go(v==='make'||v==='study'?v:'home');if(v==='home')scrollTo({top:0})});
+addEventListener('popstate',e=>{const h=e.state;if(!h)return;if([...fixed,...s.maps].some(m=>m.id===h.cur)){s.cur=h.cur;sel=h.sel;mode=h.mode}edit=false;draw();show(h.view)});
+// Another tab saved something: use that, or this tab would overwrite it later.
+addEventListener('storage',e=>{if(e.key!==K||!e.newValue)return;try{const o=JSON.parse(e.newValue);if(!Array.isArray(o.maps))return;const cur=s.cur;s={...s,...o,draft:s.draft};if([...fixed,...s.maps].some(m=>m.id===cur))s.cur=cur;draw(true);if(view==='home')drawHome()}catch(x){}});
+addEventListener('beforeunload',e=>{if(ctl)e.preventDefault()});
+const newName=k=>{const i=$('newname');if(i.hidden)return;const v=i.value.trim();i.hidden=true;$('pick').hidden=false;if(k&&v&&!isFixed(M())){M().title=v;draw()}};
+$('newname').addEventListener('blur',()=>newName(true));
+$('newname').addEventListener('keydown',e=>{if(e.key==='Enter')newName(true);else if(e.key==='Escape')newName(false)});
+$('copy').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const o=f.size<4e6&&moduleMap.open(await f.text());if(!o)return toast('That isn’t a Chapterline copy, or it’s damaged.','','',6000);const id='m'+Date.now();s.maps.unshift({id,...o.map});s.conf[id]=o.conf;s.miss[id]=o.miss;save();openMap(id);toast('Opened “'+o.map.title+'”.','','',5000)});
+// Keyboard: 1 to 4 to answer, space to turn a card, arrows to say whether you knew it.
+addEventListener('keydown',e=>{if(view!=='study'&&own()||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const hit=q=>{const x=document.querySelector(q);if(x&&!x.disabled&&x.checkVisibility()){e.preventDefault();x.click()}};if(mode==='quiz'&&/^[1-4]$/.test(e.key))hit(`[data-opt="${e.key-1}"]`);else if(mode==='flash'&&P?.flip&&e.key==='ArrowRight')hit('#yes');else if(mode==='flash'&&P?.flip&&e.key==='ArrowLeft')hit('#no');else if(mode==='flash'&&!P?.flip&&e.key===' '&&e.target===document.body)hit('#flip')});
+
+wide.addEventListener('change',()=>draw(true));addEventListener('resize',()=>drawMap());
+sel=s.at[s.cur]||0;if(['map','learn','flash','quiz','list'].includes(s.mode))mode=s.mode;
+draw(true);drawInto('new');
+{const v=location.hash.slice(1);view=own()?(['home','make'].includes(v)?v:'study'):'home';document.body.dataset.view=view;if(view==='home')drawHome();history.replaceState(snap(),'')}
 }
