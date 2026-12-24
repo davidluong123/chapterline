@@ -89,9 +89,12 @@ Rules:
 - "check": one short question answerable from the notes, with a worked answer you have verified.
 - "links": which earlier chapter is needed for which later one. "from" and "to" are chapter numbers starting at 1 and "from" is always smaller. "why" is one specific sentence naming the idea that carries over. Only real dependencies, at most 12.
 - Plain text only, no Markdown or LaTeX. Write formulas like V = I × R. Use the language of the notes.
-- If the material is not study notes, reply with {"title":"","chapters":[],"links":[]}.
-Reply with only this JSON:
-{"title":"module name","chapters":[{"name":"under 5 words","memorise":[{"t":"","a":"","w":"","from":""}],"understand":[""],"read":[""],"check":{"q":"","a":""}}],"links":[{"from":1,"to":2,"why":""}]}`;
+- If the material is not study notes, reply with only {"title":""}.
+Reply with JSON objects only, one per line, in this order. Each chapter is its own complete object on its own line:
+{"title":"module name"}
+{"name":"chapter 1, under 5 words","memorise":[{"t":"","a":"","w":"","from":""}],"understand":[""],"read":[""],"check":{"q":"","a":""}}
+{"name":"chapter 2","memorise":[],"understand":[],"read":[],"check":{"q":"","a":""}}
+{"links":[{"from":1,"to":2,"why":""}]}`;
 
 // Daily limits. With a Redis store connected they are exact. Without one they
 // are only approximate, because each server copy keeps its own count.
