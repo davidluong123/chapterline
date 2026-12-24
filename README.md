@@ -2,6 +2,16 @@
 
 Turns a student's own notes into a map of the module: what to memorise, what to understand, what to just read, and how the chapters connect. No sign-up.
 
+**Try it:** https://chapterline.vercel.app (still in testing)
+
+## Why I'm building this
+
+Sometimes I read and study everything, and the chapters still don't feel connected. They feel like separate pieces I'm trying to fit together.
+
+I'm a poly student, and I didn't want to make another site that just summarises notes. I wanted something that shows how each chapter links to the others, and why, so I can see the whole module at once and know what to study next.
+
+That's what Chapterline is for.
+
 ## How it works
 
 1. The page (in `public`) reads PDFs, slides, Word files and photos in the student's browser.
