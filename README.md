@@ -38,8 +38,6 @@ Never put a key in a file you upload, a chat or a screenshot.
 
 **Demo mode:** without keys, visitors can only explore the guide and the example map, and the form says map building opens soon.
 
-**Switching to Claude later:** add `ANTHROPIC_API_KEY` in Vercel and redeploy. It takes over from Cloudflare. Then update the "What happens to my notes?" answer in `public/index.html`, which names the current AI.
-
 The free Vercel plan is for personal, non-commercial projects.
 
 ## Settings (environment variables)
@@ -47,8 +45,7 @@ The free Vercel plan is for personal, non-commercial projects.
 | Name | Default | What it does |
 |---|---|---|
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | none | Switch on map building with the free AI |
-| `ANTHROPIC_API_KEY` | none | Uses Claude instead |
-| `AI_MODEL` | `@cf/qwen/qwen3.8-27b`, or `claude-sonnet-5-5` with an Anthropic key | The model that builds maps |
+| `AI_MODEL` | `@cf/qwen/qwen3.8-27b` | The model that builds maps |
 | `MAPS_PER_PERSON_PER_DAY` | 5 | Limit for each internet connection. People on the same school wifi may share it |
 | `MAPS_TOTAL_PER_DAY` | 40 | Limit for everyone together |
 
